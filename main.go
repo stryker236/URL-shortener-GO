@@ -9,7 +9,7 @@ import (
 	"url_shortener/internal/repo"
 	"url_shortener/internal/service"
 
-	"github.com/gorilla/mux"
+	"github.com/go-chi/chi/v5"
 )
 
 func main() {
@@ -18,15 +18,13 @@ func main() {
 
 	urlRepo := repo.NewURLRepo(db)
 	urlService := service.NewURLService(urlRepo)
+	URLHandler := handler.NewURLHandler(urlService)
 
-	shortenHandler := handler.NewShortenHandler(urlService)
-	redirectHandler := handler.NewRedirectHandler(urlService)
-	getAllHandler := handler.NewGetAllHandler(urlService)
+	r := chi.NewRouter()
 
-	r := mux.NewRouter()
-	r.HandleFunc("/shorten", shortenHandler.Handle).Methods("POST")
-	r.HandleFunc("/all", getAllHandler.Handle).Methods("GET")
-	r.HandleFunc("/{code}", redirectHandler.Handle).Methods("GET")
+	r.Post("/shorten", URLHandler.Create)
+	r.Get("/all", URLHandler.GetAll)
+	r.Get("/{code}", URLHandler.Redirect)
 
 	log.Println("API rodando em :8080")
 	http.ListenAndServe(":8080", r)
